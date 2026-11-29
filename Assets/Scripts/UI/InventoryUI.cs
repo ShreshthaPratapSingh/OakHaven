@@ -41,6 +41,8 @@ public class InventoryUI : MonoBehaviour
     [Tooltip("The inventory panel root. Toggled on/off with the inventory key. " +
              "Must contain a child with a GridLayoutGroup (auto-discovered as slot container).")]
     [SerializeField] private GameObject inventoryPanel;
+    [SerializeField] private Transform resourceContainer;
+    [SerializeField] private Transform equipmentContainer;
 
     [Tooltip("Prefab for a single inventory slot (drag from the Project window).")]
     [SerializeField] private GameObject slotPrefab;
@@ -81,11 +83,9 @@ public class InventoryUI : MonoBehaviour
     private ResourceInventory _localResources;  // Raw materials (wood, stone, fiber)
     private PlayerCarryCapacity _localCarryCapacity; // Shared combined carry limit
     private bool _isSubscribed;
-    private Transform _slotContainer;           // Original grid (kept as reference)
     private Transform _resourceContainer;       // Programmatically created resource grid
     private Transform _equipmentContainer;      // Programmatically created equipment grid
     private readonly List<GameObject> _slotInstances = new List<GameObject>();
-    private readonly List<GameObject> _sectionObjects = new List<GameObject>(); // Labels + containers
 
     private Canvas _canvas;
     private InventorySlotUI _dragSource;
@@ -98,23 +98,9 @@ public class InventoryUI : MonoBehaviour
     {
         _canvas = GetComponentInParent<Canvas>();
 
-        if (inventoryPanel != null)
+        if(inventoryPanel != null)
         {
             inventoryPanel.SetActive(false);
-
-            // Auto-discover the original slot container (GridLayoutGroup)
-            _slotContainer = FindSlotContainer();
-            if (_slotContainer == null)
-            {
-                Debug.LogError("[InventoryUI] Could not find a child with GridLayoutGroup " +
-                               "inside the inventoryPanel!");
-            }
-            else
-            {
-                // Build two separate sections from the original grid
-                BuildSectionLayout();
-                Debug.Log("[InventoryUI] Built Resources + Equipment sections.");
-            }
         }
         else
         {
@@ -127,114 +113,6 @@ public class InventoryUI : MonoBehaviour
     /// "Resources" grid and "Equipment" grid, using the original GridLayoutGroup
     /// settings as a template. Requires NO Inspector changes.
     /// </summary>
-    private void BuildSectionLayout()
-    {
-        // Get the parent that holds the original grid container
-        Transform layoutParent = _slotContainer.parent != null ? _slotContainer.parent : _slotContainer;
-
-        // Copy grid settings from the original container
-        GridLayoutGroup originalGrid = _slotContainer.GetComponent<GridLayoutGroup>();
-        Vector2 cellSize = originalGrid != null ? originalGrid.cellSize : new Vector2(64, 64);
-        Vector2 spacing = originalGrid != null ? originalGrid.spacing : new Vector2(4, 4);
-        RectOffset padding = originalGrid != null ? originalGrid.padding : new RectOffset();
-        int columns = originalGrid != null ? originalGrid.constraintCount : 5;
-
-        // Hide the original container — we'll use our new ones instead
-        _slotContainer.gameObject.SetActive(false);
-
-        // Add a VerticalLayoutGroup to the panel if it doesn't have one
-        // (so the sections stack vertically)
-        var parentLayout = layoutParent.GetComponent<VerticalLayoutGroup>();
-        if (parentLayout == null)
-        {
-            parentLayout = layoutParent.gameObject.AddComponent<VerticalLayoutGroup>();
-            parentLayout.childControlWidth = true;
-            parentLayout.childControlHeight = false;
-            parentLayout.childForceExpandWidth = true;
-            parentLayout.childForceExpandHeight = false;
-            parentLayout.spacing = 8f;
-            parentLayout.padding = new RectOffset(8, 8, 8, 8);
-        }
-
-        // ── Create RESOURCES section ──
-        _resourceContainer = CreateSection(layoutParent, "Resources",
-            cellSize, spacing, padding, columns);
-
-        // ── Create EQUIPMENT section ──
-        _equipmentContainer = CreateSection(layoutParent, "Equipment",
-            cellSize, spacing, padding, columns);
-
-        // ── Move weight bar to the bottom of the layout ──
-        // The Slider and weight text are existing children of the panel.
-        // The VerticalLayoutGroup will squish them unless we move them to the end
-        // and give them a proper height via LayoutElement.
-        if (weightBarSlider != null)
-        {
-            weightBarSlider.transform.SetAsLastSibling();
-            var sliderLE = weightBarSlider.gameObject.GetComponent<LayoutElement>();
-            if (sliderLE == null) sliderLE = weightBarSlider.gameObject.AddComponent<LayoutElement>();
-            sliderLE.preferredHeight = 20f;
-            sliderLE.minHeight = 20f;
-        }
-
-        if (weightText != null)
-        {
-            weightText.transform.SetAsLastSibling();
-            var textLE = weightText.gameObject.GetComponent<LayoutElement>();
-            if (textLE == null) textLE = weightText.gameObject.AddComponent<LayoutElement>();
-            textLE.preferredHeight = 24f;
-            textLE.minHeight = 24f;
-        }
-    }
-
-    /// <summary>
-    /// Creates a labeled section: a header TMP_Text + a GridLayoutGroup container.
-    /// </summary>
-    private Transform CreateSection(Transform parent, string label,
-        Vector2 cellSize, Vector2 spacing, RectOffset padding, int columns)
-    {
-        // ── Header label ──
-        GameObject headerObj = new GameObject($"{label}Header");
-        headerObj.transform.SetParent(parent, false);
-        _sectionObjects.Add(headerObj);
-
-        RectTransform headerRect = headerObj.AddComponent<RectTransform>();
-        headerRect.sizeDelta = new Vector2(0, 24);
-
-        var tmpText = headerObj.AddComponent<TextMeshProUGUI>();
-        tmpText.text = label.ToUpper();
-        tmpText.fontSize = 24;
-        tmpText.fontStyle = FontStyles.Bold;
-        tmpText.color = new Color(0f, 0f, 0f, 1f);
-        tmpText.alignment = TextAlignmentOptions.Left;
-
-        // ── Grid container ──
-        GameObject containerObj = new GameObject($"{label}Container");
-        containerObj.transform.SetParent(parent, false);
-        _sectionObjects.Add(containerObj);
-
-        RectTransform containerRect = containerObj.AddComponent<RectTransform>();
-        containerRect.sizeDelta = new Vector2(0, 0);
-
-        // Add Image component for background (optional subtle tint)
-        var bg = containerObj.AddComponent<Image>();
-        bg.color = new Color(0f, 0f, 0f, 0.15f);
-
-        // Add GridLayoutGroup matching the original
-        var grid = containerObj.AddComponent<GridLayoutGroup>();
-        grid.cellSize = cellSize;
-        grid.spacing = spacing;
-        grid.padding = new RectOffset(padding.left, padding.right, padding.top, padding.bottom);
-        grid.constraint = GridLayoutGroup.Constraint.FixedColumnCount;
-        grid.constraintCount = columns;
-        grid.childAlignment = TextAnchor.UpperLeft;
-
-        // Add ContentSizeFitter so the grid expands to fit its children
-        var fitter = containerObj.AddComponent<ContentSizeFitter>();
-        fitter.verticalFit = ContentSizeFitter.FitMode.PreferredSize;
-
-        return containerObj.transform;
-    }
 
     private void Update()
     {
@@ -249,6 +127,9 @@ public class InventoryUI : MonoBehaviour
         {
             ToggleInventory();
         }
+
+        _resourceContainer = resourceContainer;
+        _equipmentContainer = equipmentContainer;
     }
 
     private void OnDestroy()
@@ -263,20 +144,6 @@ public class InventoryUI : MonoBehaviour
     /// GameObject with a GridLayoutGroup component. This is where slot
     /// prefabs will be instantiated as children.
     /// </summary>
-    private Transform FindSlotContainer()
-    {
-        if (inventoryPanel == null) return null;
-
-        // Check the panel itself first
-        var grid = inventoryPanel.GetComponent<GridLayoutGroup>();
-        if (grid != null) return inventoryPanel.transform;
-
-        // Search children recursively
-        var grids = inventoryPanel.GetComponentsInChildren<GridLayoutGroup>(true);
-        if (grids.Length > 0) return grids[0].transform;
-
-        return null;
-    }
 
     // ───────────────────────── Inventory Discovery ─────────────────────────
 

@@ -11,6 +11,7 @@ GameObject:
   - component: {fileID: 2135682238397901328}
   - component: {fileID: 9181233604926644089}
   - component: {fileID: 4868424601239973353}
+  - component: {fileID: 3439348745600756420}
   m_Layer: 5
   m_Name: InventorySlot
   m_TagString: Untagged
@@ -77,6 +78,20 @@ MonoBehaviour:
   m_FillOrigin: 0
   m_UseSpriteMesh: 0
   m_PixelsPerUnitMultiplier: 1
+--- !u!114 &3439348745600756420
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1029273779366671302}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ded721420b6a4d29833843e50c5ba5a0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::InventorySlotUI
+  iconImage: {fileID: 1532841752323345820}
+  quantityText: {fileID: 5326510348697300152}
 --- !u!1 &5887209592852922230
 GameObject:
   m_ObjectHideFlags: 0
@@ -136,13 +151,13 @@ MonoBehaviour:
   m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
   m_Material: {fileID: 0}
   m_Color: {r: 1, g: 1, b: 1, a: 1}
-  m_RaycastTarget: 1
+  m_RaycastTarget: 0
   m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
   m_Maskable: 1
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 0}
+  m_Sprite: {fileID: 4446041084236756038, guid: fb1c023de616bbe48ae8b85ad43b0494, type: 3}
   m_Type: 0
   m_PreserveAspect: 0
   m_FillCenter: 1
